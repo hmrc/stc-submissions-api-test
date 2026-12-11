@@ -29,17 +29,23 @@ final case class AuthStubEnrolment(
 final case class AuthStubRequest(
   credId: String = "test-cred-id",
   affinityGroup: String = "Individual",
-  confidenceLevel: Int = 50,
+  confidenceLevel: Int = 250,
   credentialStrength: String = "strong",
-  enrolments: Seq[AuthStubEnrolment] = Seq(
-    AuthStubEnrolment(
-      key = "HMRC-STC-ORG",
-      identifiers = Seq(AuthStubIdentifier(key = "STCID", value = "STC0123456789"))
-    )
-  )
+  enrolments: Seq[AuthStubEnrolment] = Seq(AuthStubRequest.stcEnrolment(AuthStubRequest.DefaultStcId))
 )
 
 object AuthStubRequest {
+  val DefaultStcId: String = "STC0123456789"
+
+  def stcEnrolment(stcId: String): AuthStubEnrolment =
+    AuthStubEnrolment(
+      key = "HMRC-STC-ORG",
+      identifiers = Seq(AuthStubIdentifier(key = "STCID", value = stcId))
+    )
+
+  def forStcId(stcId: String, affinityGroup: String = "Individual"): AuthStubRequest =
+    AuthStubRequest(affinityGroup = affinityGroup, enrolments = Seq(stcEnrolment(stcId)))
+
   implicit val identifierFormat: OFormat[AuthStubIdentifier] = Json.format[AuthStubIdentifier]
   implicit val enrolmentFormat: OFormat[AuthStubEnrolment]   = Json.format[AuthStubEnrolment]
   implicit val format: OFormat[AuthStubRequest]              = Json.format[AuthStubRequest]

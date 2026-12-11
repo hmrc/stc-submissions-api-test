@@ -30,10 +30,13 @@ import scala.concurrent.Future
 
 class SubmissionSpec extends BaseSpec with BeforeAndAfterAll {
 
+  // Single STC ID used for auth (STCID enrolment), submissionId and subscription-id
+  private val stcId: String = AuthStubRequest.DefaultStcId
+
   private var bearerToken: String = _
 
   override def beforeAll(): Unit =
-    bearerToken = service.getBearerToken.futureValue
+    bearerToken = service.getBearerToken(stcId).futureValue
 
   private val singleTransfer: JsValue =
     Json.toJson(SubmissionBatchPayload())
@@ -95,17 +98,17 @@ class SubmissionSpec extends BaseSpec with BeforeAndAfterAll {
 
     val testCases = Table(
       ("description", "request", "expectedStatus"),
-      ("Success - Single transfer", () => service.postSubmission("sub-001", singleTransfer, bearerToken), 201),
-      ("Success - Multiple transfers", () => service.postSubmission("sub-002", multipleTransfers, bearerToken), 201),
-      ("Error - Empty transfers array", () => service.postSubmission("sub-001", emptyTransfers, bearerToken), 400),
-      ("Error - Duplicate recordIds", () => service.postSubmission("sub-001", duplicateRecordIds, bearerToken), 400),
-      ("Error - Invalid JSON", () => service.postSubmission("sub-001", missingDeclarationName, bearerToken), 400),
+      ("Success - Single transfer", () => service.postSubmission(stcId, singleTransfer, bearerToken), 201),
+      ("Success - Multiple transfers", () => service.postSubmission(stcId, multipleTransfers, bearerToken), 201),
+      ("Error - Empty transfers array", () => service.postSubmission(stcId, emptyTransfers, bearerToken), 400),
+      ("Error - Duplicate recordIds", () => service.postSubmission(stcId, duplicateRecordIds, bearerToken), 400),
+      ("Error - Invalid JSON", () => service.postSubmission(stcId, missingDeclarationName, bearerToken), 400),
       (
         "Error - Missing required headers",
-        () => service.postSubmissionWithoutRequiredHeaders("sub-001", singleTransfer, bearerToken),
+        () => service.postSubmissionWithoutRequiredHeaders(stcId, singleTransfer, bearerToken),
         400
       ),
-      ("Error - Path not found", () => service.postToInvalidPath(bearerToken), 404)
+      ("Error - Path not found", () => service.postToInvalidPath(stcId, bearerToken), 404)
     )
 
     forAll(testCases) { (description: String, request: () => Future[HttpResponse], expectedStatus: Int) =>

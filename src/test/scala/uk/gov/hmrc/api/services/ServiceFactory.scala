@@ -19,6 +19,7 @@ package uk.gov.hmrc.api.services
 import play.api.libs.json.{JsValue, Json}
 import play.api.libs.ws.WSBodyWritables.*
 import uk.gov.hmrc.api.conf.TestEnvironment
+import uk.gov.hmrc.api.models.AuthStubRequest
 import uk.gov.hmrc.apitestrunner.util.ApiLogger.log
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
@@ -35,14 +36,16 @@ class ServiceFactory @Inject() (client: HttpClientV2)(implicit ec: ExecutionCont
   private val submissionsApiBase: String = TestEnvironment.url("stcSubmissionsBase")
   private val authService: AuthService   = new AuthService(client)
 
-  def getBearerToken: Future[String] = authService.getBearerToken()
+  def getBearerToken(stcId: String = AuthStubRequest.DefaultStcId): Future[String] =
+    authService.getBearerToken(AuthStubRequest.forStcId(stcId))
 
   def postSubmission(
-    submissionId: String,
+    stcId: String,
     payload: JsValue,
-    bearerToken: String,
-    subscriptionId: String = "sub-id-001"
+    bearerToken: String
   ): Future[HttpResponse] = {
+    val submissionId               = stcId
+    val subscriptionId             = stcId
     val correlationId              = UUID.randomUUID().toString
     val url                        = s"$submissionsBaseUrl/$submissionId"
     log.info(s"POST $url with correlation-id: $correlationId")
@@ -60,11 +63,11 @@ class ServiceFactory @Inject() (client: HttpClientV2)(implicit ec: ExecutionCont
   }
 
   def postSubmissionWithoutRequiredHeaders(
-    submissionId: String,
+    stcId: String,
     payload: JsValue,
     bearerToken: String
   ): Future[HttpResponse] = {
-    val url                        = s"$submissionsBaseUrl/$submissionId"
+    val url                        = s"$submissionsBaseUrl/$stcId"
     log.info(s"POST $url (no required headers)")
     implicit val hc: HeaderCarrier = HeaderCarrier(
       authorization = Some(Authorization(s"Bearer $bearerToken"))
@@ -75,7 +78,7 @@ class ServiceFactory @Inject() (client: HttpClientV2)(implicit ec: ExecutionCont
       .execute[HttpResponse]
   }
 
-  def postToInvalidPath(bearerToken: String): Future[HttpResponse] = {
+  def postToInvalidPath(stcId: String, bearerToken: String): Future[HttpResponse] = {
     val url                        = s"$submissionsApiBase/invalid-path"
     val correlationId              = UUID.randomUUID().toString
     log.info(s"POST $url")
@@ -83,7 +86,7 @@ class ServiceFactory @Inject() (client: HttpClientV2)(implicit ec: ExecutionCont
       authorization = Some(Authorization(s"Bearer $bearerToken")),
       extraHeaders = Seq(
         "correlation-id"  -> correlationId,
-        "subscription-id" -> "sub-id-001"
+        "subscription-id" -> stcId
       )
     )
     client
